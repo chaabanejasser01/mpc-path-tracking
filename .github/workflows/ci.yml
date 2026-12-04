@@ -9,7 +9,7 @@ jobs:
     name: GCC build, tests and simulation
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libeigen3-dev libgtest-dev
@@ -29,7 +29,7 @@ jobs:
           ./build/mpcsim --controller mpc-nobias --outdir out/ablation
           mv out-summary.txt out/summary.txt
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -38,7 +38,7 @@ jobs:
           pip install matplotlib numpy
           python tools/plot.py out out/img
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: simulation-results
           path: out/
@@ -47,7 +47,7 @@ jobs:
     name: Clang build and tests
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libeigen3-dev libgtest-dev
       - name: Configure
@@ -61,7 +61,7 @@ jobs:
     name: Tests with address/undefined-behaviour sanitizers
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libeigen3-dev libgtest-dev
       - name: Configure
