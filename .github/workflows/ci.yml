@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gcc:
+    name: GCC build, tests and simulation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libeigen3-dev libgtest-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMPC_WERROR=ON
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Unit, closed-loop and no-allocation tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run the scenarios
+        run: |
+          ./build/mpcsim --outdir out | tee out-summary.txt
+          ./build/mpcsim --controller mpc-nobias --outdir out/ablation
+          mv out-summary.txt out/summary.txt
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Plot results
+        run: |
+          pip install matplotlib numpy
+          python tools/plot.py out out/img
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-results
+          path: out/
+
+  clang:
+    name: Clang build and tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libeigen3-dev libgtest-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMPC_WERROR=ON -DCMAKE_CXX_COMPILER=clang++
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: Tests with address/undefined-behaviour sanitizers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libeigen3-dev libgtest-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMPC_SANITIZE=ON -DMPC_WERROR=ON
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
